@@ -1,0 +1,47 @@
+# Redraws the languages card in the "profile" folder once a week, so it never depends on an outside server.
+name: Update profile cards
+
+on:
+  schedule:
+    - cron: "17 1 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main-branch]
+    paths: [".github/workflows/profile-cards.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-cards
+  cancel-in-progress: true
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Draw the languages card (light)
+        uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=6&exclude_repo=Agentforce-Demo&custom_title=Languages in my public projects&card_width=410&bg_color=F6FAFD&title_color=0B2036&text_color=3D566C&border_color=C9DDEA&border_radius=14
+          path: profile/languages-light.svg
+          fail_on_error: "true"
+
+      - name: Draw the languages card (dark)
+        uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&langs_count=6&exclude_repo=Agentforce-Demo&custom_title=Languages in my public projects&card_width=410&bg_color=0F1E30&title_color=FFFFFF&text_color=A9C0D4&border_color=1F3D5A&border_radius=14
+          path: profile/languages-dark.svg
+          fail_on_error: "true"
+
+      - name: Save the images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add profile
+          git diff --cached --quiet || (git commit -m "Update profile cards" && git push)
